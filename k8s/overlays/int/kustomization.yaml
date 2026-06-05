@@ -1,0 +1,24 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+nameSuffix: -int
+
+resources:
+  - ../../base
+
+images:
+  - name: registry.example.com/payhub/payment-platform
+    newTag: latest
+
+configMapGenerator:
+  - name: payment-platform-config
+    behavior: merge
+    literals:
+      - ENV_ACTIVE=int
+      - ENV_KAFKA_BOOTSTRAP_SERVERS=int-kafka.internal:9092
+      - ENV_DATASOURCE_URL=jdbc:postgresql://int-pg.internal:5432/payhub
+      - LOGGING_LEVEL_COM_PAYHUB=INFO
+
+replicas:
+  - name: payment-platform
+    count: 2

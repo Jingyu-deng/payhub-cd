@@ -1,0 +1,26 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+nameSuffix: -dev
+
+resources:
+  - ../../base
+
+# ── Image tag for dev ──────────────────────────────────────────
+images:
+  - name: registry.example.com/payhub/payment-platform
+    newTag: latest # or commit SHA
+
+# ── Environment-specific ConfigMap overrides ────────────────────
+configMapGenerator:
+  - name: payment-platform-config
+    behavior: merge
+    literals:
+      - ENV_ACTIVE=dev
+      - ENV_KAFKA_BOOTSTRAP_SERVERS=dev-kafka.internal:9092
+      - ENV_DATASOURCE_URL=jdbc:postgresql://dev-pg.internal:5432/payhub
+      - LOGGING_LEVEL_COM_PAYHUB=DEBUG
+
+replicas:
+  - name: payment-platform
+    count: 1

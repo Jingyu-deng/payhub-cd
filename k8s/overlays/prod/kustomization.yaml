@@ -1,0 +1,52 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+nameSuffix: -prod
+
+resources:
+  - ../../base
+
+images:
+  - name: registry.example.com/payhub/payment-platform
+    # prod uses a pinned semver tag, never 'latest'
+    newTag: "1.0.0"
+
+configMapGenerator:
+  - name: payment-platform-config
+    behavior: merge
+    literals:
+      - ENV_ACTIVE=prod
+      - ENV_KAFKA_BOOTSTRAP_SERVERS=prod-kafka.internal:9092
+      - ENV_DATASOURCE_URL=jdbc:postgresql://prod-pg.internal:5432/payhub
+      - LOGGING_LEVEL_COM_PAYHUB=WARN
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://jaeger.observability.svc.cluster.local:4318
+
+# Secrets are handled SEPARATELY — never committed.
+# Use SealedSecret or ExternalSecret operator, not plain k8s Secret.
+# secretGenerator:
+#   - name: payment-platform-secrets
+#     behavior: merge
+#     literals:
+#       - ENV_DATASOURCE_PASSWORD=<from-vault>
+
+replicas:
+  - name: payment-platform
+    count: 3
+
+patches:
+  - target:
+      kind: Deployment
+      name: payment-platform
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/resources/requests/cpu
+        value: "500m"
+      - op: replace
+        path: /spec/template/spec/containers/0/resources/requests/memory
+        value: "512Mi"
+      - op: replace
+        path: /spec/template/spec/containers/0/resources/limits/cpu
+        value: "2000m"
+      - op: replace
+        path: /spec/template/spec/containers/0/resources/limits/memory
+        value: "1Gi"
